@@ -1,65 +1,73 @@
 name: tests ddev-kibana
 
 on:
+  schedule:
+    - cron: '00 07 * * *'
+
   push:
+    branches: [ main ]
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'  # semantic version format
     paths-ignore:
-      - "**.md"
+      - '**.md'
 
   pull_request:
     branches: [ main ]
     paths-ignore:
-      - "**.md"
-    tags:
-      - 'v[0-9]+.[0-9]+.[0-9]+' #semantic version format
+      - '**.md'
 
   workflow_dispatch:
     inputs:
       debug_enabled:
-        description: 'Debug with tmate set "debug_enabled"'
+        type: boolean
+        description: 'Debug with tmate'
         required: false
-        default: "false"
+        default: false
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  actions: write  # required by keepalive in ddev/github-action-add-on-test
 
 defaults:
   run:
     shell: bash
 
-permissions:
-  actions: write
-
 env:
   GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-  GITHUB_REPOSITORY: "janopl/ddev-kibana"
+  # lets DDEV use the token and avoid GitHub API rate limits
+  DDEV_GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
   TEST_PATH: .
 
 jobs:
   tests:
-    name: tests
-    defaults:
-      run:
-        shell: bash
+    name: tests (ddev ${{ matrix.ddev_version }}, ${{ matrix.os }})
 
     strategy:
       matrix:
-        ddev_version: [ stable ] # ddev_version: [stable, edge, HEAD, PR]
-        os: [ubuntu-24.04] # os: ubuntu-20.04, ubuntu-22.04, macos-12, macos-11, ubuntu-latest, macos-latest, windows-2019, windows-2022, windows-latest
+        ddev_version: [ stable ]  # available: stable, HEAD
+        os: [ ubuntu-24.04 ]
       fail-fast: false
 
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
 
     steps:
-      - name: kibana image
+      - name: Pull Kibana images
         run: |
-          docker pull kibana:7.17.14 >/dev/null
-          docker pull kibana:8.10.2 >/dev/null
-          docker pull kibana:9.3.3 >/dev/null
+          for version in 7.17.14 8.10.2 9.3.3; do
+            docker pull --quiet "kibana:${version}"
+          done
 
       - uses: ddev/github-action-add-on-test@v2
         with:
           ddev_version: ${{ matrix.ddev_version }}
           token: ${{ secrets.GITHUB_TOKEN }}
           debug_enabled: ${{ github.event.inputs.debug_enabled }}
-          addon_repository: ${{ env.GITHUB_REPOSITORY }}
-          addon_ref: ${{ env.ADD_ON_LAST_TAG }}
+          addon_repository: ${{ github.repository }}
+          addon_ref: ${{ github.ref }}
           addon_path: ${{ env.TEST_PATH }}
-          disable_checkout_action: false
           test_command: 'bats --timing tests'
