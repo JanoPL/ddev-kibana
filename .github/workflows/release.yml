@@ -2,15 +2,13 @@ name: Release
 
 on:
   workflow_dispatch:
-    branches:
-      - main
     inputs:
       dry_run:
         description: Dry run
         type: boolean
         default: false
       version_scheme:
-        description: Scheme version
+        description: Version bump scheme
         type: choice
         options:
           - major
@@ -18,26 +16,43 @@ on:
           - patch
         default: minor
       release_notes:
-        description: Release Notes
+        description: Use GitHub release notes
         type: boolean
         default: true
 
+permissions: {}
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
-  release-on-push:
+  release:
+    name: Create release
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    env:
-      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: read
     steps:
       - id: release
-        uses: rymndhng/release-on-push-action@master
+        uses: rymndhng/release-on-push-action@v0.28.0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          bump_version_scheme: ${{ github.event.inputs.version_scheme }}
+          bump_version_scheme: ${{ inputs.version_scheme }}
           tag_prefix: v
-          use_github_release_notes: ${{ github.event.inputs.release_notes }}
-          dry_run: ${{ github.event.inputs.dry_run }}
+          use_github_release_notes: ${{ inputs.release_notes }}
+          dry_run: ${{ inputs.dry_run }}
 
-      - name: Check Output Parameters
+      - name: Show release outputs
+        if: ${{ !inputs.dry_run }}
+        env:
+          TAG_NAME: ${{ steps.release.outputs.tag_name }}
+          VERSION: ${{ steps.release.outputs.version }}
+          UPLOAD_URL: ${{ steps.release.outputs.upload_url }}
         run: |
-          echo "Got tag name ${{ steps.release.outputs.tag_name }}"
-          echo "Got release version ${{ steps.release.outputs.version }}"
-          echo "Upload release artifacts to ${{ steps.release.outputs.upload_url }}"
+          echo "Got tag name ${TAG_NAME}"
+          echo "Got release version ${VERSION}"
+          echo "Upload release artifacts to ${UPLOAD_URL}"
