@@ -13,7 +13,7 @@ checkGreenStatus()
     if [ "$status" = "green" ]; then
         printf "%s is green \n" "$1";
     else
-        printf "%s is not green, status is %2\n" "$1" "$status";
+        printf "%s is not green, status is %s\n" "$1" "$status";
         exit 1;
     fi
 }
@@ -30,7 +30,7 @@ checkAvailableStatus()
   if [ "$status" = "available" ]; then
         printf "All plugins are %s \n" "$1";
     else
-        printf "%s is not available, status is %2 \n" "$1" "$status";
+        printf "%s is not available, status is %s \n" "$1" "$status";
         exit 1;
     fi
 }
@@ -64,12 +64,16 @@ checkVersion()
       setStatusFromAddress "http://kibana:5601/api/status" ".status.overall.state";
       checkGreenStatus 'kibana';
       ;;
-    8.*|9.0.0)
+    8.*|9.*)
       setStatusFromAddress "http://elasticsearch:9200/_cluster/health" ".status";
       checkGreenStatus "elastic";
 
       setStatusFromAddress "http://kibana:5601/api/status" ".status.overall.level";
       checkAvailableStatus 'available';
+      ;;
+    *)
+      printf "Unsupported Kibana version: %s\n" "${KIBANA_VERSION:-}"
+      exit 1
       ;;
   esac
 }
