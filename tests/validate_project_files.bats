@@ -3,35 +3,32 @@
 load "common_setup.bash"
 
 setup() {
-    export PROJNAME="test-kibana-general"
     load_bats_libs
-    common_prepare_dir
 }
 
-teardown() {
-    common_teardown_file
-}
-
+# bats test_tags=quick
 @test "check docker file included in install.yaml" {
    set -eu -o pipefail
 
-   output=$(yq -r '.project_files[2]' < ${DIR}/install.yaml)
+   output=$(yq -r '.project_files[2]' < "${BATS_TEST_DIRNAME}/../install.yaml")
 
    assert_output "./kibana/Dockerfile"
 }
 
+# bats test_tags=quick
 @test "check healthcheck file included in install.yaml" {
    set -eu -o pipefail
 
-   output=$(yq -r '.project_files[3]' < ${DIR}/install.yaml)
+   output=$(yq -r '.project_files[3]' < "${BATS_TEST_DIRNAME}/../install.yaml")
 
    assert_output "./kibana/healthcheck.sh"
 }
 
+# bats test_tags=quick
 @test "check config file included in install.yaml" {
     set -eu -o pipefail
 
-    output=$(yq -r '.project_files[1]' < ${DIR}/install.yaml)
+    output=$(yq -r '.project_files[1]' < "${BATS_TEST_DIRNAME}/../install.yaml")
 
     assert_output "./kibana/config.yml"
 }

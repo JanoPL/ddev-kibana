@@ -11,13 +11,14 @@ setup() {
     load_bats_libs
 }
 
-teardown() {
+teardown_file() {
     common_teardown_file
 }
 
+# bats test_tags=integration
 @test "install from directory without elasticsearch dependency" {
     set -eu pipefail
 
-    run ddev add-on get ${DIR}
+    run ddev add-on get "${DIR}"
     assert_success
 }

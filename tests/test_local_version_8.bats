@@ -16,6 +16,7 @@ teardown_file() {
 }
 
 
+# bats test_tags=integration
 @test "test_local_when_version_is_8_10_2" {
     set -euo pipefail
 
@@ -27,11 +28,8 @@ teardown_file() {
 
     ddev start >/dev/null 2>&1
     
-    ddev exec "timeout 60s bash -c 'until curl -s kibana:5601/api/status > /dev/null; do sleep 2; done'"
+    common_wait_for_kibana
 
-    output=$(ddev exec "curl -s --location 'kibana:5601/api/status' --header 'Content-Type: application/json' | jq --raw-output '.version.number'")
-    assert_output "8.10.2"
-
-    output=$(ddev exec "curl -s --location 'kibana:5601/api/status' --header 'Content-Type: application/json' | jq --raw-output '.status.overall.level'")
-    assert_output "available"
+    output=$(common_kibana_version_and_status '.status.overall.level')
+    assert_output $'8.10.2\navailable'
 }
