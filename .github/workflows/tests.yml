@@ -43,31 +43,64 @@ env:
   TEST_PATH: .
 
 jobs:
-  tests:
-    name: tests (ddev ${{ matrix.ddev_version }}, ${{ matrix.os }})
+  quick-tests:
+    name: quick tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: bats-core/bats-action@4.0.0
+        with:
+          bats-version: '1.14.0'
+          support-install: true
+          assert-install: true
+          detik-install: false
+          file-install: false
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Install yq
+        run: |
+          curl --fail --silent --show-error --location \
+            https://github.com/mikefarah/yq/releases/download/v4.54.3/yq_linux_amd64 \
+            --output "$RUNNER_TEMP/yq"
+          chmod +x "$RUNNER_TEMP/yq"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+
+      - name: Run quick tests
+        run: bats --timing --filter-tags quick ./tests
+
+  integration-tests:
+    name: integration (${{ matrix.test_files }})
+    needs: quick-tests
 
     strategy:
       matrix:
-        ddev_version: [ stable ]  # available: stable, HEAD
-        os: [ ubuntu-24.04 ]
+        include:
+          - test_files: 'tests/addon_dep_check.bats tests/test.bats tests/test_local.bats'
+            kibana_version: '9.3.3'
+          - test_files: 'tests/test_local_version_7.bats'
+            kibana_version: '7.17.14'
+          - test_files: 'tests/test_local_version_8.bats'
+            kibana_version: '8.10.2'
       fail-fast: false
 
-    runs-on: ${{ matrix.os }}
+    runs-on: ubuntu-24.04
     timeout-minutes: 60
 
     steps:
       - name: Pull Kibana images
+        if: matrix.kibana_version != ''
         run: |
-          for version in 7.17.14 8.10.2 9.3.3; do
-            docker pull --quiet "kibana:${version}"
-          done
+          docker pull --quiet "kibana:${{ matrix.kibana_version }}"
 
       - uses: ddev/github-action-add-on-test@v2
         with:
-          ddev_version: ${{ matrix.ddev_version }}
+          ddev_version: stable
           token: ${{ secrets.GITHUB_TOKEN }}
           debug_enabled: ${{ github.event.inputs.debug_enabled }}
           addon_repository: ${{ github.repository }}
           addon_ref: ${{ github.ref }}
           addon_path: ${{ env.TEST_PATH }}
-          test_command: 'bats --timing tests'
+          test_command: 'bats --timing --filter-tags integration ${{ matrix.test_files }}'
