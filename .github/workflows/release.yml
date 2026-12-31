@@ -86,7 +86,6 @@ jobs:
 
           gh release create "$TAG_NAME" \
             --repo "${GITHUB_REPOSITORY}" \
-            --target "$TAG_NAME" \
             --title "$TAG_NAME" \
             --notes-file "$changelog_file"
 
