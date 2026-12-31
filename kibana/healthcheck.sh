@@ -19,6 +19,19 @@ checkGreenStatus()
 }
 
 #######################################
+# Check green or yellow Elasticsearch status
+#######################################
+checkElasticStatus()
+{
+  if [ "$status" = "green" ] || [ "$status" = "yellow" ]; then
+    printf "%s is healthy, status is %s\n" "$1" "$status";
+  else
+    printf "%s is not healthy, status is %s\n" "$1" "$status";
+    exit 1;
+  fi
+}
+
+#######################################
 # Check available status
 # Arguments:
 #   status name
@@ -59,14 +72,14 @@ checkVersion()
   case ${KIBANA_VERSION} in
     7.*|8.0.0)
       setStatusFromAddress "http://elasticsearch:9200/_cluster/health" ".status";
-      checkGreenStatus "elastic";
+      checkElasticStatus "elastic";
 
       setStatusFromAddress "http://kibana:5601/api/status" ".status.overall.state";
       checkGreenStatus 'kibana';
       ;;
     8.*|9.*)
       setStatusFromAddress "http://elasticsearch:9200/_cluster/health" ".status";
-      checkGreenStatus "elastic";
+      checkElasticStatus "elastic";
 
       setStatusFromAddress "http://kibana:5601/api/status" ".status.overall.level";
       checkAvailableStatus 'available';
