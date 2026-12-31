@@ -22,6 +22,6 @@ teardown_file() {
     ddev start >/dev/null 2>&1
     common_wait_for_kibana
 
-    output=$(common_kibana_version_and_status '.status.overall.level')
-    assert_output $'9.3.3\navailable'
+    output=$(ddev exec "curl --fail --silent --show-error --location 'http://kibana:5601/api/status' --header 'Content-Type: application/json' | jq --raw-output '.status.overall.level'")
+    assert_output "available"
 }

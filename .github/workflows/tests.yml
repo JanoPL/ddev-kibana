@@ -79,11 +79,11 @@ jobs:
       matrix:
         include:
           - test_files: 'tests/addon_dep_check.bats tests/test.bats tests/test_local.bats'
-            kibana_version: '9.3.3'
+            kibana_version: '9.6.0'
           - test_files: 'tests/test_local_version_7.bats'
-            kibana_version: '7.17.14'
+            kibana_version: '7.17.28'
           - test_files: 'tests/test_local_version_8.bats'
-            kibana_version: '8.10.2'
+            kibana_version: '8.19.26'
       fail-fast: false
 
     runs-on: ubuntu-24.04
