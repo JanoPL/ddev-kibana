@@ -1,6 +1,9 @@
 name: Release
 
 on:
+  push:
+    branches:
+      - main
   workflow_dispatch:
     inputs:
       dry_run:
@@ -34,17 +37,18 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
-      pull-requests: read
+      issues: write
+      pull-requests: write
     steps:
       - id: release
-        uses: rymndhng/release-on-push-action@v0.28.0
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        uses: googleapis/release-please-action@v5.0.4
         with:
-          bump_version_scheme: ${{ inputs.version_scheme }}
-          tag_prefix: v
-          use_github_release_notes: ${{ inputs.release_notes }}
-          dry_run: ${{ inputs.dry_run }}
+          token: ${{ secrets.GITHUB_TOKEN }}
+          release-type: simple
+          target-branch: main
+          versioning-strategy: ${{ github.event_name == 'workflow_dispatch' && format('always-bump-{0}', inputs.version_scheme) || 'default' }}
+          skip-github-pull-request: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+          skip-github-release: ${{ github.event_name == 'workflow_dispatch' && (inputs.dry_run || !inputs.release_notes) }}
 
       - name: Show release outputs
         if: ${{ !inputs.dry_run }}
